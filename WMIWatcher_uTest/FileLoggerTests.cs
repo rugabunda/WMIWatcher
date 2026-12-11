@@ -2,6 +2,7 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using WMIWatcher;
 
 namespace WMIWatcher_uTest
@@ -75,6 +76,51 @@ namespace WMIWatcher_uTest
 
 
                 Assert.AreEqual(6, deleted.Count);
+            }
+        }
+
+        [Test]
+        public void Ensure_Excluded_Rows_Are_Not_Written()
+        {
+            using (var tmp = TempDir.Create())
+            {
+                var dir = tmp.Name;
+                string excludeFile = Path.Combine(dir, ExcludeFilter.ExcludeFileName);
+                File.WriteAllText(excludeFile, "# comment\n\nnoise\\.pattern\n");
+
+                using (var logger = new FileLogger(dir, 30, 3, excludeFile))
+                {
+                    logger.Log("2026.12.10|11:42:51.904|ExecAsync||||Provider::GetObject noise.pattern||0|3330|");
+                    logger.Log("2026.12.10|11:42:51.905|ExecQuery|proc.exe|123|False|SELECT * FROM Win32_Process|ROOT\\CIMV2|1|2|");
+                }
+
+                string csv = File.ReadAllText(Path.Combine(dir, FileLogger.myFileBaseName));
+                Assert.IsFalse(csv.Contains("noise.pattern"));
+                Assert.IsTrue(csv.Contains("SELECT * FROM Win32_Process"));
+            }
+        }
+
+        [Test]
+        public void Ensure_Exclude_File_Changes_Are_Picked_Up_Without_Restart()
+        {
+            using (var tmp = TempDir.Create())
+            {
+                var dir = tmp.Name;
+                string excludeFile = Path.Combine(dir, ExcludeFilter.ExcludeFileName);
+                File.WriteAllText(excludeFile, "keepnothing\n");
+
+                using (var logger = new FileLogger(dir, 30, 3, excludeFile))
+                {
+                    logger.Log("row before change");
+
+                    File.AppendAllText(excludeFile, "dropme\n");
+                    Thread.Sleep(TimeSpan.FromSeconds(1.5));
+                    logger.Log("dropme row after change");
+                }
+
+                string csv = File.ReadAllText(Path.Combine(dir, FileLogger.myFileBaseName));
+                Assert.IsTrue(csv.Contains("row before change"));
+                Assert.IsFalse(csv.Contains("dropme row after change"));
             }
         }
     }

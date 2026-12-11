@@ -1,5 +1,7 @@
 ﻿# WMIWatcher
 
+> **Fork notice (2026-12-10):** This fork rebuilds WMIWatcher on **.NET 10 LTS** — upstream's .NET 7 reached end-of-life on 2024-05-14 — and adds a regex row filter (`WMIWatcher.exclude.txt`) that drops noisy rows from the CSV. Version 1.1.0.0. Upstream (Alois-xx/WMIWatcher, GPL-3.0) has been dormant since 2022-12-14; this fork keeps the LICENSE and attribution.
+
 ## Purpose 
 
 Have you ever wondered why svchost.exe and WmiPrvSE.exe are consuming for a long time CPU on your system?
@@ -54,9 +56,23 @@ will show you every new polling query.
 When the polling timeout has elapsed the Operation column will contain an ExecAsync call without a preceding Exec call. A synchronous WMI query is showing up first as Exec and then one more time 
 as ExecAsync. Missing Exec calls for a query is also an indication of a polling WMI query.
 
+## Filtering Noise
+
+On a busy machine most of the logged rows are repetitive noise: WMI provider-internal events (like network connection enumerations) or security software polling the same classes over and over. To keep the CSV small you can drop rows with an optional `WMIWatcher.exclude.txt` file next to the exe:
+
+```
+# one .NET regex per line, case-insensitive, matched against the whole CSV row
+# lines starting with # are comments, empty lines are ignored
+# the file is re-read within about 1 second after every change - no restart needed
+Provider::GetObject - nettcpip : MSFT_NetTransportConnection
+ekrn\.exe
+```
+
+A row is skipped in the CSV when any pattern matches it (the console output still shows everything). Double backslashes inside patterns, e.g. `\\Program Files\\ESET\\ekrn\.exe`. Without the file every row is logged as before.
+
 ## Running Time
 
-WMIWatcher is a .NET 7.0 self contained application. Unzip it to a folder, run 
+WMIWatcher is a .NET 10.0 self contained application. Unzip it to a folder, run 
 ```
     C:>WMIWatcher.exe install
     C:>sc start wmiwatcher

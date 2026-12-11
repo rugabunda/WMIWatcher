@@ -1,0 +1,17 @@
+# WMIWatcher row filter
+#
+# One .NET regular expression per line, matched case-insensitively against the whole CSV row.
+# A row is dropped from WMIWatcher.csv when any pattern matches it. Console output is not filtered.
+# Lines starting with '#' and empty lines are ignored.
+# The file is re-read within about 1 second after every change - no restart needed.
+# Double backslashes inside patterns, e.g. \\Program Files\\ESET\\ekrn\.exe
+#
+# Examples for your own filtering:
+#   WITHIN                    drop WMI polling queries
+#   Provider::GetObject       drop WMI provider-internal async events
+#   ekrn\.exe                 drop rows mentioning the ESET kernel process
+#
+# Active patterns:
+
+Provider::GetObject - nettcpip : MSFT_NetTransportConnection
+ekrn\.exe

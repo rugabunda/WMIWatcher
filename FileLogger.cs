@@ -20,11 +20,19 @@ namespace WMIWatcher
         long myMaxFileSizeInBytes;
         int myMaxGenerationsToKeep;
 
+        readonly ExcludeFilter myExcludeFilter;
+
         public FileLogger(string loggingDirectory, int maxFileSizeInMB, int maxGenerationsToKeep)
+            : this(loggingDirectory, maxFileSizeInMB, maxGenerationsToKeep, null)
+        {
+        }
+
+        internal FileLogger(string loggingDirectory, int maxFileSizeInMB, int maxGenerationsToKeep, string excludeFilePath)
         {
             myMaxFileSizeInBytes = maxFileSizeInMB * 1024 * 1024L;
             myMaxGenerationsToKeep = maxGenerationsToKeep;
             myLoggingDirectory = loggingDirectory ?? Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
+            myExcludeFilter = new ExcludeFilter(excludeFilePath);
 
             ReopenFileAndWriteHeader();
         }
@@ -95,6 +103,11 @@ namespace WMIWatcher
         {
             lock (myLock)
             {
+                if (myExcludeFilter.IsExcluded(message))
+                {
+                    return;
+                }
+
                 if (myFile.Position > myMaxFileSizeInBytes)
                 {
                     RollOver();

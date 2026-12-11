@@ -5,8 +5,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Topshelf;
 
-[assembly: AssemblyFileVersion("1.0.6.0")]
-[assembly: AssemblyVersion("1.0.6.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: InternalsVisibleTo("WMIWatcher_uTest")]
 
 namespace WMIWatcher
@@ -24,7 +24,8 @@ namespace WMIWatcher
             "\tuninstall     Uninstall system service" + Environment.NewLine +
             "\t==============================================================" + Environment.NewLine + 
             "\tWhen started with no arguments it will start watching for WMI queries and print the output to console and write data to WMIWatcher.csv" + Environment.NewLine +
-            "\tThe file WmiWatcher.csv is rolled over at 30 MB and will be kept for the last 4 generations. Older files will be deleted" + Environment.NewLine
+            "\tThe file WmiWatcher.csv is rolled over at 30 MB and will be kept for the last 4 generations. Older files will be deleted" + Environment.NewLine +
+            "\tPlace a WMIWatcher.exclude.txt next to the exe to filter rows out of the CSV: one regex per line, # starts a comment, changes apply within a second without restart" + Environment.NewLine
             ;
 
         static void Main(string[] args)
